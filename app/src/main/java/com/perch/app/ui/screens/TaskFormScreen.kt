@@ -55,7 +55,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** Shared by "New Task" (existing == null) and "Edit Task". */
 @Composable
 fun TaskFormScreen(
     project: Project,

@@ -50,7 +50,6 @@ import com.perch.app.ui.theme.PerchColors
 
 private val usernameRegex = Regex("^[A-Za-z0-9._-]{3,}$")
 
-/** Step 1: is the text shaped like an email or a student username? */
 private fun isWellFormed(input: String): Boolean =
     if ('@' in input) Patterns.EMAIL_ADDRESS.matcher(input).matches() else usernameRegex.matches(input)
 
@@ -68,10 +67,9 @@ fun CreateProjectScreen(
     fun addMember() {
         val query = memberInput.trim()
         if (!isWellFormed(query)) {
-            inputError = "Please enter a valid email or student username (e.g. emily@uni.edu)"
+            inputError = "Please enter a valid email or student username"
             return
         }
-        // Step 2: "existing account" = a match in the fixed sample roster (MS1 Use Case 1).
         val match = SampleData.findInRoster(query)
         when {
             match == null -> inputError = "No account found for \"$query\". Check the spelling or clear the field."

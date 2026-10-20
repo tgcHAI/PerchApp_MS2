@@ -64,10 +64,7 @@ fun DashboardScreen(
     ) {
         PerchTopBar(project.name, onBack)
 
-        // MS1 section 6: task list ordered by deadline proximity (soft deadline first).
         val sortedTasks = project.tasks.sortedWith(compareBy<Task>({ it.softDeadline }, { it.hardDeadline }))
-
-        // Accountability progress card
         Surface(shape = RoundedCornerShape(16.dp), color = PerchColors.GreenTint, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
