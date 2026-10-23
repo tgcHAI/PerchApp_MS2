@@ -67,7 +67,23 @@ KEY DESIGN DECISIONS
 - No persistence layer yet (milestone scope).
 - Jetpack Compose + Navigation Compose for UI and routing.
 
+Milestone 2: Functional Mobile App UI Implementation Documentation
+------------------------------------------------------------------
+- What Perch App is About
+- How to Set up and Run
+- Quick Tour
+- Testing, Future Additions, Known Limitations and Bugs
+- References
+- Link: https://docs.google.com/document/d/1c7VKQr0wuDaoxoypfEL5bjsiNRQldkpdhHk-MIuV7HQ/edit?usp=sharing
+
 CREDITS
 -------
 Sample data uses real classmate names and university emails (MS1 use case:
 existing account lookup against a fixed sample roster).
+
+Group Members
+-------------
+- Mico Angelo Uy
+- Jhaersn Fen Castaneda
+- Retchele Dumaguing
+- Jace Dhyn De Villa
