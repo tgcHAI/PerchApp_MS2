@@ -72,7 +72,7 @@ Milestone 2: Functional Mobile App UI Implementation Documentation
 - What Perch App is About
 - How to Set up and Run
 - Quick Tour
-- Testing, Future Additions, Known Limitations and Bugs
+- Testing, Known Limitations, and Future Additions
 - References
 - Link: https://docs.google.com/document/d/1c7VKQr0wuDaoxoypfEL5bjsiNRQldkpdhHk-MIuV7HQ/edit?usp=sharing
 
