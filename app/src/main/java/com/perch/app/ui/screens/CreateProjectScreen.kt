@@ -47,6 +47,7 @@ import com.perch.app.ui.components.PerchTextField
 import com.perch.app.ui.components.PerchTopBar
 import com.perch.app.ui.components.PrimaryButton
 import com.perch.app.ui.theme.PerchColors
+import androidx.compose.runtime.saveable.rememberSaveable
 
 private val usernameRegex = Regex("^[A-Za-z0-9._-]{3,}$")
 
@@ -59,10 +60,14 @@ fun CreateProjectScreen(
     onBack: () -> Unit,
     onCreate: (name: String, members: List<Member>) -> Unit
 ) {
-    var projectName by remember { mutableStateOf("") }
-    var memberInput by remember { mutableStateOf("") }
-    var inputError by remember { mutableStateOf<String?>(null) }
-    var members by remember { mutableStateOf(listOf(currentUser.copy(isOwner = true))) }
+
+    var projectName by rememberSaveable { mutableStateOf("") }
+    var memberInput by rememberSaveable { mutableStateOf("") }
+    var inputError by rememberSaveable { mutableStateOf<String?>(null) }
+    // Only the contact strings are saved. Members are rebuilt from the roster.
+    var addedContacts by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val members = listOf(currentUser.copy(isOwner = true)) +
+            addedContacts.mapNotNull { SampleData.findInRoster(it) }
 
     fun addMember() {
         val query = memberInput.trim()
@@ -75,7 +80,7 @@ fun CreateProjectScreen(
             match == null -> inputError = "No account found for \"$query\". Check the spelling or clear the field."
             members.any { it.id == match.id } -> inputError = "${match.firstName} is already in this project."
             else -> {
-                members = members + match
+                addedContacts = addedContacts + match.contact
                 memberInput = ""
                 inputError = null
             }
@@ -142,7 +147,7 @@ fun CreateProjectScreen(
                         )
                     }
                     if (!member.isOwner) {
-                        IconButton(onClick = { members = members.filterNot { it.id == member.id } }) {
+                        IconButton(onClick = { addedContacts = addedContacts.filterNot { it == member.contact } }) {
                             Icon(Icons.Filled.Cancel, contentDescription = "Remove ${member.name}", tint = PerchColors.Red)
                         }
                     }

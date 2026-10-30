@@ -27,7 +27,8 @@ data class Task(
     val assigneeId: String,
     val status: TaskStatus,
     val softDeadline: LocalDate,
-    val hardDeadline: LocalDate
+    val hardDeadline: LocalDate,
+    val statusBeforeDone: TaskStatus = TaskStatus.NOT_STARTED
 )
 
 data class Project(

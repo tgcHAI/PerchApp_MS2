@@ -54,25 +54,31 @@ import com.perch.app.ui.theme.PerchColors
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.perch.app.data.TaskStatus
+
 
 @Composable
 fun TaskFormScreen(
     project: Project,
     existing: Task?,
     onBack: () -> Unit,
-    onSave: (name: String, assigneeId: String, soft: LocalDate, hard: LocalDate) -> Unit
+    onSave: (name: String, assigneeId: String, status: TaskStatus, soft: LocalDate, hard: LocalDate) -> Unit
 ) {
-    var name by remember { mutableStateOf(existing?.name ?: "") }
-    var assigneeId by remember { mutableStateOf(existing?.assigneeId) }
-    var soft by remember { mutableStateOf(existing?.softDeadline ?: LocalDate.now().plusDays(7)) }
-    var hard by remember { mutableStateOf(existing?.hardDeadline ?: LocalDate.now().plusDays(14)) }
-    var menuOpen by remember { mutableStateOf(false) }
-    var pickingSoft by remember { mutableStateOf(false) }
-    var pickingHard by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
+    var assigneeId by rememberSaveable { mutableStateOf(existing?.assigneeId) }
+    var soft by rememberSaveable { mutableStateOf(existing?.softDeadline ?: LocalDate.now().plusDays(7)) }
+    var hard by rememberSaveable { mutableStateOf(existing?.hardDeadline ?: LocalDate.now().plusDays(14)) }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var pickingSoft by rememberSaveable { mutableStateOf(false) }
+    var pickingHard by rememberSaveable { mutableStateOf(false) }
 
     val assignee = project.members.find { it.id == assigneeId }
     val datesOk = !soft.isAfter(hard)
     val canSave = name.isNotBlank() && assignee != null && datesOk
+
+    var status by rememberSaveable { mutableStateOf(existing?.status ?: TaskStatus.NOT_STARTED) }
+    var statusMenuOpen by rememberSaveable { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -118,8 +124,33 @@ fun TaskFormScreen(
                 }
             }
 
+            //savestate
+            Spacer(Modifier.height(20.dp))
+            FieldLabel("Status")
+            Spacer(Modifier.height(8.dp))
+            ExposedDropdownMenuBox(expanded = statusMenuOpen, onExpandedChange = { statusMenuOpen = it }) {
+                OutlinedTextField(
+                    value = status.label,
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = statusMenuOpen) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = perchFieldColors(),
+                    modifier = Modifier.menuAnchor().fillMaxWidth()
+                )
+                ExposedDropdownMenu(expanded = statusMenuOpen, onDismissRequest = { statusMenuOpen = false }) {
+                    TaskStatus.values().forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option.label) },
+                            onClick = { status = option; statusMenuOpen = false }
+                        )
+                    }
+                }
+            }
+
             Spacer(Modifier.height(20.dp))
             FieldLabel("Soft Deadline (Internal)")
+
             Spacer(Modifier.height(8.dp))
             DateField(soft) { pickingSoft = true }
 
@@ -139,7 +170,7 @@ fun TaskFormScreen(
 
         PrimaryButton(
             text = "Save Task",
-            onClick = { onSave(name, assignee!!.id, soft, hard) },
+            onClick = { onSave(name, assignee!!.id, status, soft, hard) },
             enabled = canSave,
             modifier = Modifier.padding(vertical = 16.dp)
         )

@@ -38,29 +38,20 @@ class PerchViewModel : ViewModel() {
     }
 
     fun addTask(
-        projectId: String,
-        name: String,
-        assigneeId: String,
-        soft: LocalDate,
-        hard: LocalDate
-    ) {
-        val task = Task(newId(), name.trim(), assigneeId, TaskStatus.NOT_STARTED, soft, hard)
+        projectId: String, name: String, assigneeId: String,
+        status: TaskStatus, soft: LocalDate, hard: LocalDate) {
+        val task = Task(newId(), name.trim(), assigneeId, status, soft, hard)
         updateProject(projectId) { it.copy(tasks = it.tasks + task) }
     }
 
     fun updateTask(
-        projectId: String,
-        taskId: String,
-        name: String,
-        assigneeId: String,
-        soft: LocalDate,
-        hard: LocalDate
-    ) {
+        projectId: String, taskId: String, name: String, assigneeId: String,
+        status: TaskStatus, soft: LocalDate, hard: LocalDate) {
         updateProject(projectId) { project ->
             project.copy(tasks = project.tasks.map {
                 if (it.id == taskId) {
                     it.copy(name = name.trim(), assigneeId = assigneeId,
-                        softDeadline = soft, hardDeadline = hard)
+                        softDeadline = soft, hardDeadline = hard).withStatus(status)
                 } else it
             })
         }
@@ -76,12 +67,15 @@ class PerchViewModel : ViewModel() {
         updateProject(projectId) { project ->
             project.copy(tasks = project.tasks.map {
                 if (it.id == taskId) {
-                    it.copy(
-                        status = if (it.status == TaskStatus.DONE) TaskStatus.NOT_STARTED
-                        else TaskStatus.DONE
-                    )
+                    it.withStatus(if (it.status == TaskStatus.DONE) it.statusBeforeDone else TaskStatus.DONE)
                 } else it
             })
         }
+    }
+
+    private fun Task.withStatus(new: TaskStatus): Task = when {
+        new == status -> this
+        new == TaskStatus.DONE -> copy(status = new, statusBeforeDone = status)
+        else -> copy(status = new)
     }
 }

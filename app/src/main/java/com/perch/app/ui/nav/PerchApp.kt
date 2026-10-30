@@ -2,8 +2,12 @@ package com.perch.app.ui.nav
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -29,6 +33,21 @@ private object Routes {
         "taskForm/$projectId" + if (taskId != null) "?taskId=$taskId" else ""
 }
 
+/** True only while this screen is the one on top. Extra taps during a transition are ignored. */
+private fun NavBackStackEntry.isActive() = lifecycle.currentState == Lifecycle.State.RESUMED
+
+private fun NavController.guardedNavigate(
+    from: NavBackStackEntry,
+    route: String,
+    builder: NavOptionsBuilder.() -> Unit = {}
+) {
+    if (from.isActive()) navigate(route, builder)
+}
+
+private fun NavController.guardedBack(from: NavBackStackEntry) {
+    if (from.isActive()) popBackStack()
+}
+
 @Composable
 fun PerchApp(vm: PerchViewModel = viewModel()) {
     val nav = rememberNavController()
@@ -36,22 +55,24 @@ fun PerchApp(vm: PerchViewModel = viewModel()) {
 
     NavHost(navController = nav, startDestination = Routes.LIST) {
 
-        composable(Routes.LIST) {
+        composable(Routes.LIST) { entry ->
             ProjectListScreen(
                 projects = projects,
                 currentUser = vm.currentUser,
-                onOpenProject = { nav.navigate(Routes.dashboard(it)) },
-                onNewProject = { nav.navigate(Routes.CREATE) }
+                onOpenProject = { nav.guardedNavigate(entry, Routes.dashboard(it)) },
+                onNewProject = { nav.guardedNavigate(entry, Routes.CREATE) }
             )
         }
 
-        composable(Routes.CREATE) {
+        composable(Routes.CREATE) { entry ->
             CreateProjectScreen(
                 currentUser = vm.currentUser,
-                onBack = { nav.popBackStack() },
+                onBack = { nav.guardedBack(entry) },
                 onCreate = { name, members ->
-                    val id = vm.createProject(name, members)
-                    nav.navigate(Routes.dashboard(id)) { popUpTo(Routes.LIST) }
+                    if (entry.isActive()) {
+                        val id = vm.createProject(name, members)
+                        nav.navigate(Routes.dashboard(id)) { popUpTo(Routes.LIST) }
+                    }
                 }
             )
         }
@@ -64,10 +85,10 @@ fun PerchApp(vm: PerchViewModel = viewModel()) {
             val project = projects.find { it.id == projectId } ?: return@composable
             DashboardScreen(
                 project = project,
-                onBack = { nav.popBackStack() },
-                onAddTask = { nav.navigate(Routes.taskForm(projectId)) },
-                onOpenTask = { nav.navigate(Routes.task(projectId, it)) },
-                onToggleDone = { vm.toggleDone(projectId, it) }
+                onBack = { nav.guardedBack(entry) },
+                onAddTask = { nav.guardedNavigate(entry, Routes.taskForm(projectId)) },
+                onOpenTask = { nav.guardedNavigate(entry, Routes.task(projectId, it)) },
+                onToggleDone = { vm.toggleDone(projectId, it) } // not guarded on purpose: a quick re-tap undoes a mistake
             )
         }
 
@@ -81,17 +102,18 @@ fun PerchApp(vm: PerchViewModel = viewModel()) {
             val projectId = entry.arguments?.getString("projectId").orEmpty()
             val taskId = entry.arguments?.getString("taskId").orEmpty()
             val project = projects.find { it.id == projectId } ?: return@composable
-            // Null briefly after a delete, while we pop back.
             val task = project.tasks.find { it.id == taskId } ?: return@composable
             TaskDetailScreen(
                 project = project,
                 task = task,
                 currentUser = vm.currentUser,
-                onBack = { nav.popBackStack() },
-                onEdit = { nav.navigate(Routes.taskForm(projectId, taskId)) },
+                onBack = { nav.guardedBack(entry) },
+                onEdit = { nav.guardedNavigate(entry, Routes.taskForm(projectId, taskId)) },
                 onDelete = {
-                    vm.deleteTask(projectId, taskId)
-                    nav.popBackStack()
+                    if (entry.isActive()) {
+                        vm.deleteTask(projectId, taskId)
+                        nav.popBackStack()
+                    }
                 }
             )
         }
@@ -110,11 +132,13 @@ fun PerchApp(vm: PerchViewModel = viewModel()) {
             TaskFormScreen(
                 project = project,
                 existing = existing,
-                onBack = { nav.popBackStack() },
-                onSave = { name, assigneeId, soft, hard ->
-                    if (existing == null) vm.addTask(projectId, name, assigneeId, soft, hard)
-                    else vm.updateTask(projectId, existing.id, name, assigneeId, soft, hard)
-                    nav.popBackStack()
+                onBack = { nav.guardedBack(entry) },
+                onSave = { name, assigneeId, status, soft, hard ->
+                    if (entry.isActive()) {
+                        if (existing == null) vm.addTask(projectId, name, assigneeId, status, soft, hard)
+                        else vm.updateTask(projectId, existing.id, name, assigneeId, status, soft, hard)
+                        nav.popBackStack()
+                    }
                 }
             )
         }
