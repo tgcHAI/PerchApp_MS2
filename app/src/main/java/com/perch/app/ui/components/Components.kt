@@ -41,7 +41,7 @@ import com.perch.app.data.TaskStatus
 import com.perch.app.ui.theme.PerchColors
 
 @Composable
-fun PerchTopBar(title: String, onBack: () -> Unit, centered: Boolean = true) {
+fun PerchTopBar(title: String, onBack: () -> Unit, centered: Boolean = true, actions: @Composable () -> Unit = {}) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -68,6 +68,7 @@ fun PerchTopBar(title: String, onBack: () -> Unit, centered: Boolean = true) {
                 color = PerchColors.Ink
             )
         }
+        Box(Modifier.align(Alignment.CenterEnd)) { actions() }
     }
 }
 

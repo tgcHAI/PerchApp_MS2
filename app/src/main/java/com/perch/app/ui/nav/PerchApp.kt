@@ -88,7 +88,14 @@ fun PerchApp(vm: PerchViewModel = viewModel()) {
                 onBack = { nav.guardedBack(entry) },
                 onAddTask = { nav.guardedNavigate(entry, Routes.taskForm(projectId)) },
                 onOpenTask = { nav.guardedNavigate(entry, Routes.task(projectId, it)) },
-                onToggleDone = { vm.toggleDone(projectId, it) } // not guarded on purpose: a quick re-tap undoes a mistake
+                onToggleDone = { vm.toggleDone(projectId, it) }, // not guarded on purpose
+                onRename = { vm.renameProject(projectId, it) },
+                onDeleteProject = {
+                    if (entry.isActive()){
+                        nav.popBackStack()
+                        vm.deleteProject(projectId)
+                    }
+                }
             )
         }
 

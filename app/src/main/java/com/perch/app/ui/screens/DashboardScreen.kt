@@ -5,6 +5,7 @@ package com.perch.app.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,17 +21,29 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +54,7 @@ import com.perch.app.data.TaskStatus
 import com.perch.app.ui.components.Avatar
 import com.perch.app.ui.components.Chip
 import com.perch.app.ui.components.PerchProgressBar
+import com.perch.app.ui.components.PerchTextField
 import com.perch.app.ui.components.PerchTopBar
 import com.perch.app.ui.components.PrimaryButton
 import com.perch.app.ui.components.short
@@ -52,8 +66,14 @@ fun DashboardScreen(
     onBack: () -> Unit,
     onAddTask: () -> Unit,
     onOpenTask: (String) -> Unit,
-    onToggleDone: (String) -> Unit
+    onToggleDone: (String) -> Unit,
+    onRename: (String) -> Unit,
+    onDeleteProject: () -> Unit
 ) {
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var showRename by rememberSaveable { mutableStateOf(false) }
+    var showDelete by rememberSaveable { mutableStateOf(false) }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -62,7 +82,23 @@ fun DashboardScreen(
             .navigationBarsPadding()
             .padding(horizontal = 20.dp)
     ) {
-        PerchTopBar(project.name, onBack)
+        PerchTopBar(project.name, onBack, actions = {
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "Project options", tint = PerchColors.Ink)
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Rename project") },
+                        onClick = { menuOpen = false; showRename = true }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete project", color = PerchColors.Red) },
+                        onClick = { menuOpen = false; showDelete = true }
+                    )
+                }
+            }
+        })
 
         val sortedTasks = project.tasks.sortedWith(compareBy<Task>({ it.softDeadline }, { it.hardDeadline }))
         Surface(shape = RoundedCornerShape(16.dp), color = PerchColors.GreenTint, modifier = Modifier.fillMaxWidth()) {
@@ -73,7 +109,7 @@ fun DashboardScreen(
                     Text("${project.percent}% Complete", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = PerchColors.Green)
                 }
                 Spacer(Modifier.height(12.dp))
-                PerchProgressBar(project.progress, trackColor = androidx.compose.ui.graphics.Color.White)
+                PerchProgressBar(project.progress, trackColor = Color.White)
             }
         }
 
@@ -110,6 +146,50 @@ fun DashboardScreen(
             onClick = onAddTask,
             icon = Icons.Filled.Add,
             modifier = Modifier.padding(vertical = 16.dp)
+        )
+    }
+
+    if (showRename) {
+        var text by rememberSaveable { mutableStateOf(project.name) }
+        AlertDialog(
+            onDismissRequest = { showRename = false },
+            containerColor = Color.White,
+            title = { Text("Rename project") },
+            text = { PerchTextField(text, { text = it }, "Project name") },
+            confirmButton = {
+                TextButton(
+                    enabled = text.isNotBlank(),
+                    onClick = { onRename(text); showRename = false }
+                ) {
+                    Text("Save", color = PerchColors.Green, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRename = false }) {
+                    Text("Cancel", color = PerchColors.Muted)
+                }
+            }
+        )
+    }
+
+    if (showDelete) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            containerColor = Color.White,
+            title = { Text("Delete project?") },
+            text = {
+                Text("Are you sure you want to delete \"${project.name}\"? This permanently removes the project and all of its tasks.")
+            },
+            confirmButton = {
+                TextButton(onClick = { showDelete = false; onDeleteProject() }) {
+                    Text("Confirm Delete", color = PerchColors.Red, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDelete = false }) {
+                    Text("Cancel", color = PerchColors.Muted)
+                }
+            }
         )
     }
 }

@@ -73,6 +73,14 @@ class PerchViewModel : ViewModel() {
         }
     }
 
+    fun renameProject(projectId: String, newName: String) {
+        updateProject(projectId) { it.copy(name = newName.trim()) }
+    }
+
+    fun deleteProject(projectId: String) {
+        _projects.update { list -> list.filterNot { it.id == projectId } }
+    }
+
     private fun Task.withStatus(new: TaskStatus): Task = when {
         new == status -> this
         new == TaskStatus.DONE -> copy(status = new, statusBeforeDone = status)
